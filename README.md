@@ -59,7 +59,7 @@ src/styles.css        Design (MG Possible Lab)
 **Gleichungen** (in der App als Badge gekennzeichnet):
 
 - van ’t Hoff: π = Σ σᵢ·c·R·T — osmotischer Druck; σ = 0 für permeable, σ = 1 für undurchlässige Teilchen; NaCl zählt mit i = 2 (Na⁺ + Cl⁻). Gültig für ideale verdünnte Lösungen *(Modellannahme)*.
-- Osmose: Jv = Lp·A·(Δπ − ρ·g·Δh*) — Wasservolumenstrom aus dem Differenzdruck abzüglich hydrostatischer Spiegeldifferenz; die Wassersäule ist didaktisch skaliert *(didaktische Vereinfachung)*.
+- Osmose: Jv = Lp·A·(Δπ + Δp_Luft + ρ·g·Δh*) — Wasservolumenstrom aus dem Differenzdruck abzüglich zweier Gegendrücke: der hydrostatischen Spiegeldifferenz und dem Luftpolster über der Wasseroberfläche. Der Polster startet bei 101,325 kPa (Atmosphärendruck) und komprimiert (Boyle), sobald die Säule steigt – dadurch erreicht jede Konzentration ein endliches Gleichgewicht *(didaktische Vereinfachung: abgeschlossener Tank, Spiegeldifferenz skaliert)*.
 - Stokes-Einstein: D ∝ T/η(T) — Diffusion wird mit steigender Temperatur schneller, weil Wasser dünnflüssiger wird; η(T) als Tabellenwert *(Näherung)*.
 - Membranpermeation: Glycerin passiert die Lipidschicht mit Rate G·(cL − cR); ohne Membran mischen alle Stoffe frei *(didaktische Raten)*.
 - Teilchen: harte Kugeln mit elastischen Stößen (Impuls- und Energieerhaltung, getestet) plus Brownsches Rauschen; Integration mit festem Zeitschritt 1/60 s *(Näherung/didaktisch)*.

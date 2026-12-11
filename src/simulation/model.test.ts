@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   HEAD_PA_PER_ML,
+  P_ATM_KPA,
   R_GAS,
   SIM_DT,
   V0,
   VMAX,
   VMIN,
+  airPressureKPa,
+  airPressurePa,
   atEquilibrium,
   clampParams,
   conc,
@@ -96,12 +99,31 @@ describe('Modell: Osmose', () => {
     expect(s.V[0] + s.V[1]).toBeCloseTo(2 * V0, 6);
   });
 
-  it('stoppt den Wasserfluss, wenn hydrostatischer Druck Δπ ausgleicht', () => {
+  it('stoppt den Wasserfluss, wenn Gegendruck Δπ ausgleicht (Luftpolster + Spiegeldifferenz)', () => {
     const params = withParams({ glu: [50, 0] });
     const s = resetTo(params);
     run(s, params, 1200);
-    expect(Math.abs(osmoticPa(s, 1, params.tempC) - osmoticPa(s, 0, params.tempC) + headPa(s))).toBeLessThan(1);
+    expect(Math.abs(osmoticPa(s, 1, params.tempC) - osmoticPa(s, 0, params.tempC) + airPressurePa(s) + headPa(s))).toBeLessThan(1);
     expect(Math.abs(s.Jv)).toBeLessThan(1e-6);
+  });
+
+  it('Luftpolster startet bei Atmosphärendruck und komprimiert beim Säulenanstieg', () => {
+    const s = resetTo(defaultParams());
+    expect(airPressureKPa(s, 0)).toBeCloseTo(P_ATM_KPA, 6);
+    s.V[0] = 120;
+    s.V[1] = 60;
+    expect(airPressureKPa(s, 0)).toBeGreaterThan(P_ATM_KPA); // V[0] wächst → Polster schrumpft
+    expect(airPressureKPa(s, 1)).toBeLessThan(P_ATM_KPA);
+  });
+
+  it('bei 300 mM reaches die Wassersäule ein endliches Gleichgewicht (läuft nicht bis zum Anschlag)', () => {
+    const params = withParams({ salt: [300, 0] });
+    const s = resetTo(params);
+    run(s, params, 6000);
+    expect(Math.abs(s.Jv)).toBeLessThan(1e-6);
+    expect(s.V[0]).toBeGreaterThan(VMIN);
+    expect(s.V[1]).toBeLessThan(VMAX);
+    expect(airPressureKPa(s, 0)).toBeGreaterThan(P_ATM_KPA); // Zugewinn-Seite ist komprimiert
   });
 
   it('ist isotonic ohne Nettofluss', () => {

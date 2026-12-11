@@ -188,8 +188,10 @@ export function drawChart(f: FrameInfo, engine: MembranEngine, key: ChartKey, ma
   if (n === 0) return;
   maxVal *= 1.15;
 
-  const tEnd = Math.max(bufT[n - 1], engine.windowSeconds * 0.25);
-  const tStart = 0;
+  // Scrollendes Zeitfenster: die Kurve füllt immer die volle Breite (kein Auslaufen nach dem Puffer-Wrap)
+  const win = engine.windowSeconds;
+  const tEnd = Math.max(bufT[n - 1], win * 0.25);
+  const tStart = Math.max(0, tEnd - win);
   const X = (t: number) => padL + ((t - tStart) / Math.max(1e-6, tEnd - tStart)) * pw;
   const Y = (v: number) => padT + (1 - v / maxVal) * ph;
 
@@ -210,8 +212,8 @@ export function drawChart(f: FrameInfo, engine: MembranEngine, key: ChartKey, ma
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const tStep = tEnd > 120 ? 30 : tEnd > 60 ? 15 : 10;
-  for (let t = 0; t <= tEnd; t += tStep) {
+  const tStep = tEnd - tStart > 120 ? 30 : tEnd - tStart > 60 ? 15 : 10;
+  for (let t = Math.ceil(tStart / tStep) * tStep; t <= tEnd; t += tStep) {
     ctx.fillText(formatNumber(t, 0), X(t), padT + ph + 8);
   }
   ctx.textAlign = 'left';
@@ -279,7 +281,7 @@ export function drawChart(f: FrameInfo, engine: MembranEngine, key: ChartKey, ma
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, bx + 8, padT + 15);
-  } else {
+  } else if (n < 2) {
     ctx.fillStyle = theme.muted;
     ctx.font = `12px ${theme.fontBody}`;
     ctx.textAlign = 'center';

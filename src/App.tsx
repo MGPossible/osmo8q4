@@ -5,6 +5,7 @@ import { MembranEngine } from './simulation/engine';
 import {
   PARAM_SPECS,
   SUBS,
+  airPressureKPa,
   atEquilibrium,
   defaultParams,
   effOsm,
@@ -37,6 +38,8 @@ interface Measurements {
   cSalt: [number, number];
   piL: number;
   piR: number;
+  pAirL: number;
+  pAirR: number;
   osmL: number;
   osmR: number;
   vL: number;
@@ -58,6 +61,8 @@ function measure(engine: MembranEngine): Measurements {
     cSalt: [c('na', 0), c('na', 1)],
     piL: osmoticPa(st, 0, tempC) / 1000,
     piR: osmoticPa(st, 1, tempC) / 1000,
+    pAirL: airPressureKPa(st, 0),
+    pAirR: airPressureKPa(st, 1),
     osmL: effOsm(st, 0),
     osmR: effOsm(st, 1),
     vL: st.V[0],
@@ -80,6 +85,8 @@ function sameMeasurements(a: Measurements, b: Measurements): boolean {
     a.cSalt[1] === b.cSalt[1] &&
     a.piL === b.piL &&
     a.piR === b.piR &&
+    a.pAirL === b.pAirL &&
+    a.pAirR === b.pAirR &&
     a.osmL === b.osmL &&
     a.osmR === b.osmR &&
     a.vL === b.vL &&
@@ -211,8 +218,9 @@ export default function App() {
     const padR = 14;
     const pw = Math.max(1, rect.width - padL - padR);
     const tEnd = Math.max(engine.state.t, engine.windowSeconds * 0.25);
+    const tStart = Math.max(0, tEnd - engine.windowSeconds);
     const frac = (e.clientX - rect.left - padL) / pw;
-    return Math.min(Math.max(frac, 0), 1) * tEnd;
+    return Math.min(Math.max(frac, 0), 1) * (tEnd - tStart) + tStart;
   }
 
   function chartPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -230,14 +238,15 @@ export default function App() {
   function chartKeydown(e: ReactKeyboardEvent<HTMLDivElement>) {
     const stepT = e.shiftKey ? 5 : 0.5;
     const tEnd = Math.max(engine.state.t, engine.windowSeconds * 0.25);
+    const tStart = Math.max(0, tEnd - engine.windowSeconds);
     let m = markerRef.current ?? tEnd;
     if (e.key === 'ArrowLeft') m -= stepT;
     else if (e.key === 'ArrowRight') m += stepT;
-    else if (e.key === 'Home') m = 0;
+    else if (e.key === 'Home') m = tStart;
     else if (e.key === 'End') m = tEnd;
     else return;
     e.preventDefault();
-    markerRef.current = Math.min(Math.max(m, 0), tEnd);
+    markerRef.current = Math.min(Math.max(m, tStart), tEnd);
     markerVer.current++;
   }
 
@@ -399,6 +408,8 @@ export default function App() {
               <MetricRow label="Salz rechts" value={formatNumber(m.cSalt[1], 0)} unit="mM" fraction={m.cSalt[1] / 300} color="var(--mg-coral)" />
               <MetricRow label="Osmotischer Druck π links" value={formatNumber(m.piL, 1)} unit="kPa" fraction={m.piL / 800} color="var(--mg-teal)" />
               <MetricRow label="Osmotischer Druck π rechts" value={formatNumber(m.piR, 1)} unit="kPa" fraction={m.piR / 800} color="var(--mg-teal)" />
+              <MetricRow label="Luftpolster links" value={formatNumber(m.pAirL, 1)} unit="kPa" fraction={m.pAirL / 2000} color="var(--mg-blue)" />
+              <MetricRow label="Luftpolster rechts" value={formatNumber(m.pAirR, 1)} unit="kPa" fraction={m.pAirR / 2000} color="var(--mg-blue)" />
               <MetricRow label="Osmotisch wirksam links" value={formatNumber(m.osmL, 0)} unit="mM" fraction={m.osmL / 600} color="var(--mg-gold)" />
               <MetricRow label="Osmotisch wirksam rechts" value={formatNumber(m.osmR, 0)} unit="mM" fraction={m.osmR / 600} color="var(--mg-gold)" />
               <MetricRow label="Volumen links" value={formatNumber(m.vL, 0)} unit="mL" fraction={m.vL / 180} color="var(--mg-blue)" />
@@ -572,7 +583,8 @@ export default function App() {
                   <code className="eq">π = Σ σᵢ·c·R·T</code> (van ’t Hoff) <Badge kind="annahme" /> <span>ideal verdünnte Lösung; σ = 0 permeabel, σ = 1 impermeabel</span>
                 </p>
                 <p>
-                  <code className="eq">Jv = Lp·A·(Δπ − ρ·g·Δh*)</code> (Osmose + hydrostatischer Druck) <Badge kind="didaktik" />
+                  <code className="eq">Jv = Lp·A·(Δπ + Δp_Luft + ρ·g·Δh*)</code> (Osmose + Gegendruck) <Badge kind="didaktik" />{' '}
+                  <span>Luftpolster startet bei 101,325 kPa und komprimiert (Boyle); Spiegeldifferenz drückt ebenfalls dagegen</span>
                 </p>
                 <p>
                   <code className="eq">D ∝ T/η(T)</code> (Stokes-Einstein) <Badge kind="naeherung" />
@@ -586,6 +598,15 @@ export default function App() {
                 <p>
                   π und „osmotisch wirksam“ zeigen, welche Seite Wasser anzieht; die Volumina zeigen die Folge. Das Gradient-Feld im Zustandsbereich sagt, wie
                   weit die Diffusion noch vom Gleichgewicht entfernt ist.
+                </p>
+              </InfoSection>
+              <InfoSection title="Warum steigt die Wassersäule nicht unendlich?">
+                <p>
+                  Der Tank ist abgeschlossen: Über jeder Wasseroberfläche sitzt ein Luftpolster, der mit 101,325 kPa (Atmosphärendruck) startet. Fließt
+                  Wasser in ein Kompartiment, schrumpft der Polster und sein Druck steigt (Boyle) – er drückt dem Zustrom entgegen. Dazu kommt die
+                  hydrostatische Spiegeldifferenz: Die höhere Säule drückt ebenfalls zurück. Osmotischer Druck zieht, Luftdruck und hydrostatischer Druck
+                  drücken – deshalb erreicht jede Konzentration ein endliches Gleichgewicht, und die Wassersäule läuft nie unbegrenzt aus dem Tank.{' '}
+                  <Badge kind="didaktik" />
                 </p>
               </InfoSection>
               <InfoSection title="Modellgrenzen">

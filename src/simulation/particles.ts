@@ -166,18 +166,32 @@ export class ParticleSystem {
     return c;
   }
 
-  /** Moves up to `budget` water points from one side to the other (visualizes water flow). */
+  /** Moves up to `budget` water points from one side to the other (visualizes water flow).
+   * On the gaining side they enter near the membrane at the liquid surface (the column grows there);
+   * on the losing side points near the surface are taken first (the column shrinks from above). */
   migrateWater(from: 0 | 1, to: 0 | 1, budget: number): number {
-    let moved = 0;
-    for (let i = 0; i < this.n && moved < budget; i++) {
+    const b = this.box;
+    const r = PARTICLE_SPECIES[0].radius;
+    const regFrom = this.regionOfSide(from);
+    const regTo = this.regionOfSide(to);
+    const mx = b.membraneX ?? b.width / 2;
+    const tops: number[] = [];
+    const rest: number[] = [];
+    for (let i = 0; i < this.n; i++) {
       if (this.species[i] !== 0 || this.sideOf(i) !== from) continue;
-      const r = PARTICLE_SPECIES[0].radius;
-      const { yMin, yMax } = this.regionOfSide(to);
-      const mx = this.box.membraneX;
-      const xLo = to === 0 ? r + 2 : (mx ?? this.box.width / 2) + r + 2;
-      const xHi = to === 0 ? (mx ?? this.box.width / 2) - r - 2 : this.box.width - r - 2;
-      this.x[i] = xLo + this.rng() * Math.max(1, xHi - xLo);
-      this.y[i] = yMin + r + this.rng() * Math.max(1, yMax - yMin - 2 * r);
+      if (this.y[i] < regFrom.yMin + 30) tops.push(i);
+      else rest.push(i);
+    }
+    let moved = 0;
+    const lo = to === 0 ? r + 2 : mx + r + 2;
+    const hi = to === 0 ? mx - r - 2 : b.width - r - 2;
+    const bandY = Math.min(40, Math.max(1, regTo.yMax - regTo.yMin - 2 * r));
+    for (let k = 0; k < tops.length + rest.length && moved < budget; k++) {
+      const i = k < tops.length ? tops[k] : rest[k - tops.length];
+      this.x[i] = lo + this.rng() * Math.max(1, hi - lo);
+      this.y[i] = regTo.yMin + r + this.rng() * bandY;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
       moved++;
     }
     return moved;

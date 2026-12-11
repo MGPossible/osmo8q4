@@ -299,8 +299,8 @@ h1 em {
   grid-template-areas:
     'viewer state'
     'viewer metrics'
-    'chart chart'
-    'control control';
+    'control control'
+    'chart chart';
   gap: 17px;
   align-items: stretch;
 }

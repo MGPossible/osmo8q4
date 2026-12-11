@@ -195,11 +195,40 @@ export class MembranEngine {
     const budget = immediate ? 400 : 6;
     for (const side of [0, 1] as const) {
       const water = Math.min(WATER_POINTS_CAP_PER_SIDE, Math.round(this.state.V[side] * WATER_POINTS_PER_ML));
-      this.adjust(0, side, water, budget);
+      if (immediate) this.adjust(0, side, water, budget);
+      else this.adjustWater(side, water, budget);
       for (const sub of SUBS) {
         const want = Math.min(SOL_POINTS_CAP_PER_SIDE, Math.round(this.state.n[sub.id][side] * SOL_POINTS_PER_MMOL));
         this.adjust(SUB_PARTICLE_INDEX[sub.id], side, want, budget);
       }
+    }
+  }
+
+  /**
+   * Water points: surplus is first MOVED from the other compartment (points travel across the
+   * membrane instead of appearing/disappearing); only a genuine deficit/surplus is added/removed.
+   */
+  private adjustWater(side: 0 | 1, want: number, budget: number): void {
+    let have = this.particles.countOf(0, side);
+    if (have < want) {
+      const other: 0 | 1 = side === 0 ? 1 : 0;
+      const wantOther = Math.min(WATER_POINTS_CAP_PER_SIDE, Math.round(this.state.V[other] * WATER_POINTS_PER_ML));
+      const surplus = this.particles.countOf(0, other) - wantOther;
+      if (surplus > 0) this.particles.migrateWater(other, side, Math.min(surplus, want - have, budget));
+      have = this.particles.countOf(0, side);
+    }
+    let guard = 0;
+    let delta = budget;
+    while (guard++ < 8 && delta > 0) {
+      if (have < want) {
+        if (!this.particles.add(0, side)) return;
+        have++;
+        delta--;
+      } else if (have > want) {
+        if (!this.particles.remove(0, side)) return;
+        have--;
+        delta--;
+      } else return;
     }
   }
 

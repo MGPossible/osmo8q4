@@ -4,7 +4,8 @@
  *
  * Equations (each classified; see UI badges):
  *  - van 't Hoff  π = Σ σᵢ·cᵢ·R·T                       [exact within the ideal-dilute assumption (◇)]
- *  - Osmotic water flow  Jv = Lp·A·(πL − πR − ρ·g·Δh*)  [◇ didactically scaled water column]
+ *  - Osmotic water flow  Jv = Lp·A·(Δπ + Δp_Luft + ρ·g·Δh*)  [◇ didactic: sealed tank; the air pocket
+ *    starts at atmospheric pressure and compresses (Boyle) as the column rises; level difference opposes]
  *  - Glycerol permeation  dn = G·(cL − cR)·dt           [✎ didactic permeation rate]
  *  - Free mixing without membrane  dn = EQ·(cL − cR)·V̄·dt [✎ didactic]
  *  - Stokes-Einstein  D(T) ∝ T/η(T)                     [≈ approximation; water table values]
@@ -153,6 +154,26 @@ export const HEAD_PA_PER_ML = 3700; // Pa per mL level difference (✎ didactic 
 export const G_GLY = 0.0035; // mmol/(s·mM) glycerol permeation at 25 °C, area folded in (✎)
 export const EQ_PER_S = 0.25; // 1/s free mixing without membrane (✎)
 
+/** Atmospheric pressure in kPa (standard atmosphere). Seeds the trapped air pocket above each liquid surface. */
+export const P_ATM_KPA = 101.325;
+/** Air headroom above the liquid at start, per side, in mL (sealed tank; ✎ didactic geometry). */
+export const HEADROOM_ML = VMAX - V0;
+
+/**
+ * Air pressure above compartment s in kPa: the sealed pocket starts at P_ATM and is
+ * compressed (Boyle) as the water column rises, so it pushes back against further inflow.
+ * This – together with the hydrostatic head – keeps the column finite at any concentration.
+ */
+export function airPressureKPa(state: State, side: Side): number {
+  const headroom = Math.max(1, VMAX - state.V[side]);
+  return (P_ATM_KPA * HEADROOM_ML) / headroom;
+}
+
+/** Air-pressure difference (L−R) in Pa: the compressed pocket on the higher side pushes water back. */
+export function airPressurePa(state: State): number {
+  return (airPressureKPa(state, 0) - airPressureKPa(state, 1)) * 1000;
+}
+
 /* ------------------------------------------------------------------ derived quantities */
 
 export function conc(nMMol: number, volumeML: number): number {
@@ -179,11 +200,11 @@ export function headPa(state: State): number {
   return HEAD_PA_PER_ML * (state.V[0] - state.V[1]);
 }
 
-/** Net water volume flow L→R in mL/s: osmosis pulls toward the side with higher π; the level difference opposes. */
+/** Net water volume flow L→R in mL/s: osmosis pulls toward the side with higher π; the compressed
+ * air pocket and the level difference push back (the higher column on the gaining side opposes). */
 export function waterFlux(state: State, tempC: number): number {
   const dPi = osmoticPa(state, 1, tempC) - osmoticPa(state, 0, tempC);
-  // The higher column on the side receiving water pushes back (headPa is positive when L is higher)
-  return LP_A * (dPi + headPa(state));
+  return LP_A * (dPi + airPressurePa(state) + headPa(state));
 }
 
 /** Whether the membrane blocks substance id (only with membrane inserted). */
@@ -245,9 +266,9 @@ export function step(state: State, params: Params, dt: number): void {
     state.n[s.id][1] += dn;
   }
 
-  // Osmotic water flow (toward the side with higher π; level difference opposes)
+  // Osmotic water flow (toward the side with higher π; air pocket + level difference oppose)
   const dPi = osmoticPa(state, 1, p.tempC) - osmoticPa(state, 0, p.tempC);
-  let dV = LP_A * (dPi + headPa(state)) * dt;
+  let dV = LP_A * (dPi + airPressurePa(state) + headPa(state)) * dt;
   if (state.V[0] - dV < VMIN) dV = state.V[0] - VMIN;
   if (state.V[1] - dV < VMIN) dV = state.V[1] - VMIN;
   if (state.V[0] - dV > VMAX) dV = state.V[0] - VMAX;
