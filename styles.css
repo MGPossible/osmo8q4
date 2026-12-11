@@ -1,0 +1,167 @@
+/* styles.css – Design-System nach Skill „Science web simulation" (DESIGN_SYSTEM.md):
+ * dunkle Marine-/Graphitbasis, Türkis als Primär-, Gold als Sekundärakzent,
+ * Violett für Sonderzustände, monospaced Messwerte, klare Karten und Konturen.
+ */
+:root{
+  --bg:#0c151c;            /* Hintergrund / Tiefenraum */
+  --panel:#111f28;         /* Panel-Fläche */
+  --raised:#172832;        /* erhöhte Fläche */
+  --contour:#24384a;       /* dezente kühle Kontur */
+  --text:#e6eef4;          /* Haupttext */
+  --text-2:#93a7b8;        /* Sekundärtext */
+  --accent:#67d4cb;        /* Türkis: Interaktion & Messen */
+  --accent-ink:#06282a;    /* Schrift auf Türkis */
+  --gold:#efc16f;          /* Gold: Marker, Schwellen, Hervorhebung */
+  --violet:#9b8cff;        /* Violett: Sonderzustand (Senken-Regel) */
+  --gly:#34d399; --glu:#fb923c; --na:#f87171; --cl:#a78bfa; --water:#67d4cb;
+  --mono:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:14.5px; line-height:1.45;
+}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
+
+/* ---------- Topbar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:5;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:10px 18px; background:rgba(12,21,28,.94); border-bottom:1px solid var(--contour);
+  backdrop-filter:blur(4px);
+}
+.brand{display:flex; align-items:baseline; gap:9px; font-weight:650; font-size:16px}
+.brand .signet{color:var(--accent); font-size:18px}
+.brand small{color:var(--text-2); font-weight:400; font-size:12.5px}
+.pills{display:flex; gap:6px; flex-wrap:wrap; margin-left:auto}
+.pill{
+  border:1px solid var(--contour); border-radius:999px; padding:3px 11px;
+  font-size:12px; color:var(--text-2); background:var(--panel); white-space:nowrap;
+}
+.pill.run{border-color:var(--accent); color:var(--accent)}
+.pill.gold{border-color:var(--gold); color:var(--gold)}
+.pill.violet{border-color:var(--violet); color:var(--violet)}
+.pill[hidden]{display:none}
+
+/* ---------- Layout ---------- */
+main{
+  display:grid; grid-template-columns:340px minmax(0,1fr) 400px;
+  gap:14px; padding:14px 18px 26px; max-width:1760px; margin:0 auto; align-items:start;
+}
+@media(max-width:1420px){
+  main{grid-template-columns:330px minmax(0,1fr)}
+  #panel-data{grid-column:1/-1}
+}
+@media(max-width:920px){ main{grid-template-columns:minmax(0,1fr)} }
+@media(max-width:520px){
+  .srow{grid-template-columns:minmax(0,1fr) 82px 64px 58px}
+  .srow label{flex-wrap:wrap}
+  .presets{grid-template-columns:1fr}
+  table{font-size:11.5px}
+  th,td{padding:4px 3px}
+  td.num,th.num{font-size:11.5px}
+}
+
+.panel{background:var(--panel); border:1px solid var(--contour); border-radius:12px; padding:14px; min-width:0}
+h1{font-size:17px; margin:0}
+h2{
+  font-size:12px; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--text-2); margin:18px 0 8px; font-weight:650;
+}
+h2:first-child{margin-top:0}
+.hint{color:var(--text-2); font-size:12.5px; margin:4px 0 10px}
+
+/* ---------- Regler ---------- */
+.sidebox{border:1px solid var(--contour); border-radius:10px; padding:10px 12px; margin-bottom:10px; background:var(--raised)}
+.sidebox h3{margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2)}
+.srow{display:grid; grid-template-columns:minmax(0,1fr) 96px 74px 70px; gap:8px; align-items:center; margin-bottom:8px}
+.srow label{display:flex; align-items:center; gap:7px; font-size:13.5px; min-width:0}
+.srow .unit{color:var(--text-2); font-size:11.5px}
+.dot{display:inline-block; width:11px; height:11px; border-radius:50%; flex:0 0 auto}
+.dot.pair{background:linear-gradient(90deg,var(--na) 50%,var(--cl) 50%)}
+input[type=range]{width:100%; height:22px; accent-color:var(--accent); margin:0}
+.numfield{
+  width:100%; background:var(--panel); color:var(--text); border:1px solid var(--contour);
+  border-radius:8px; padding:5px 8px; font-family:var(--mono); font-size:13px; text-align:right;
+}
+.numfield:focus{border-color:var(--accent)}
+.srow output{font-family:var(--mono); font-size:12.5px; color:var(--accent); text-align:right; white-space:nowrap}
+
+/* ---------- Buttons & Schalter ---------- */
+button{
+  font:inherit; color:var(--text); background:var(--raised);
+  border:1px solid var(--contour); border-radius:8px; padding:7px 12px; cursor:pointer;
+}
+button:hover{border-color:var(--accent); color:var(--accent)}
+button.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+button.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); min-width:92px}
+button.primary:hover{filter:brightness(1.1); color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.presets{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.simctl{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.speeds{display:inline-flex; gap:4px}
+.speeds button{padding:6px 9px}
+.ctlrow{display:grid; grid-template-columns:auto minmax(0,1fr) 64px; gap:8px; align-items:center; width:100%; margin-top:8px; font-size:13.5px}
+.ctlrow output{font-family:var(--mono); font-size:12.5px; color:var(--text-2); text-align:right}
+input[type=checkbox]{width:24px; height:24px; accent-color:var(--accent); margin:0}
+.lay{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:13px}
+.lay li{display:flex; align-items:center; gap:8px}
+.leg{list-style:none; margin:0; padding:0; font-size:13px}
+.leg li{display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap}
+.badge{font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 8px; letter-spacing:.03em}
+.badge.perm{background:rgba(52,211,153,.16); color:var(--gly); border:1px solid rgba(52,211,153,.5)}
+.badge.imperm{background:rgba(248,113,113,.14); color:var(--na); border:1px solid rgba(248,113,113,.5)}
+
+/* ---------- Bühne ---------- */
+.canvas-wrap{width:100%}
+canvas#sim{width:100%; height:auto; display:block; border:1px solid var(--contour); border-radius:10px; background:#0e1a24}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.chip{
+  background:var(--raised); border:1px solid var(--contour); border-radius:999px;
+  padding:3px 11px; font-size:12px; font-family:var(--mono); color:var(--text-2);
+}
+.chip.ok{border-color:var(--gold); color:var(--gold)}
+#feedback{
+  min-height:44px; margin:10px 0 0; padding:9px 12px; font-size:13.5px;
+  background:var(--raised); border-left:3px solid var(--accent); border-radius:8px;
+}
+
+/* ---------- Diagramm (SVG) ---------- */
+.csubs{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px}
+.csubs button{padding:5px 10px; font-size:12.5px}
+svg#chart{width:100%; height:auto; display:block; border:1px solid var(--contour); border-radius:10px; background:#0e1a24; touch-action:pan-y}
+svg#chart text{font-family:var(--mono); font-size:11px; fill:var(--text-2)}
+svg#chart .axis-title{font-size:11.5px}
+
+/* ---------- Messwerte ---------- */
+table{width:100%; border-collapse:collapse; font-size:13px}
+th,td{padding:5px 6px; border-bottom:1px solid var(--contour); text-align:left; vertical-align:top}
+th{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-2)}
+td.num,th.num{text-align:right; font-family:var(--mono); font-size:12.5px; font-variant-numeric:tabular-nums}
+td.num{color:var(--text)}
+tr.sum td{background:var(--raised); font-weight:600}
+tr.sum td.num{color:var(--accent)}
+.ton{font-size:12.5px; color:var(--text-2); margin:8px 0 0}
+
+/* ---------- Didaktik ---------- */
+details.info{border:1px solid var(--contour); border-radius:10px; padding:8px 12px; margin-bottom:8px; background:#0f1b25}
+details.info summary{cursor:pointer; font-weight:600; font-size:13.5px}
+details.info p, details.info ul, details.info ol{font-size:13px; color:#c6d4de}
+details.info ul, details.info ol{padding-left:20px; margin:6px 0}
+.eq{
+  font-family:var(--mono); font-size:12.5px; color:var(--accent);
+  background:var(--raised); border:1px solid var(--contour); border-radius:8px;
+  padding:7px 10px; margin:6px 0; white-space:normal;
+}
+.eq small{color:var(--text-2); font-family:system-ui,sans-serif}
+table.ptab{font-size:12px}
+table.ptab td,table.ptab th{padding:4px 6px}
+.status-tag{font-size:10.5px; border-radius:999px; padding:1px 7px; border:1px solid var(--contour); color:var(--text-2); white-space:nowrap}
+.status-tag.theorie{border-color:var(--accent); color:var(--accent)}
+.status-tag.modell{border-color:var(--gold); color:var(--gold)}
+.status-tag.illustrativ{border-color:var(--violet); color:var(--violet)}
+
+footer{max-width:1760px; margin:0 auto; padding:4px 18px 22px; text-align:center; color:var(--text-2); font-size:12px}
+code{font-family:var(--mono); font-size:.95em}
